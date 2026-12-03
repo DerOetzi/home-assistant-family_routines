@@ -203,8 +203,8 @@ class FamilyRoutinesCoordinator:
         if device is None:
             return None
         names = {device.id, device.name, device.name_by_user}
-        for entry_id in device.config_entries:
-            entry = self.hass.config_entries.async_get_entry(entry_id)
+        if device.config_entry_id:
+            entry = self.hass.config_entries.async_get_entry(device.config_entry_id)
             if entry is not None:
                 names.add(entry.data.get("device_name"))
         names.discard(None)
