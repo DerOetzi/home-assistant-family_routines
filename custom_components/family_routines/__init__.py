@@ -19,6 +19,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][GLOBAL_DATA_KEY] = {"entry": entry, "coordinator": coordinator}
 
     services.async_setup(hass, coordinator)
+    entry.async_on_unload(coordinator.async_listen_tags())
 
     if not hass.data[DOMAIN].get(FRONTEND_REGISTERED):
         websocket_api.async_setup(hass)

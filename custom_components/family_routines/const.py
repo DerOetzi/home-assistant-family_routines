@@ -63,6 +63,7 @@ CARD_KIND_TASK = "task"
 CARD_KIND_STATUS = "status"
 
 CONTEXT_TIMEOUT = 60
+SCAN_DEDUP_S = 2.0
 
 SERVICE_SCAN = "scan"
 SERVICE_LEARN_CARD = "learn_card"

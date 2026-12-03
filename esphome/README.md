@@ -24,19 +24,22 @@ packages:
 
 `page_routine.yaml` draws and knows nothing about Home Assistant.
 `bind_homeassistant.yaml` fills its globals from the scan point sensor and
-calls the integration's services. `bind_display.yaml` ties the routine to the
+calls the integration's services. Card scans travel as Home Assistant's
+`tag_scanned` event: the device's reader sends it
+(`homeassistant.tag_scanned`), not this package. `bind_display.yaml` ties the routine to the
 framework's standby: it knows the routine state and the framework scripts,
 but nothing about Home Assistant.
 
 ## What Home Assistant has to allow
 
-The device calls `family_routines.scan`, `keepalive` and `select_person`, so
+The device fires `tag_scanned` and calls `keepalive` and `select_person`, so
 **Allow the device to perform Home Assistant actions** has to be on in the
 ESPHome config entry of that device. Without it the display still updates,
 but no scan ever arrives.
 
 The scan point's `device_name` in the integration must match the ESPHome
-`devicename`, because that is what the device sends as `station`.
+`devicename`: the integration finds the scan point of a `tag_scanned` event
+through the device that sent it.
 
 ## What the device configuration has to provide
 

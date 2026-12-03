@@ -59,11 +59,11 @@ Symbols in the panel are drawn with Material Symbols loaded from Google Fonts, l
 
 ## Services
 
-`scan` and `keepalive` are what a scan point calls. `learn_card`, `complete`, `select_person` and `reset` cover everything else a routine needs. `add_routine`, `add_task`, `remove_routine`, `remove_task` and `get_routines` cover automations and scripts; the first two return the new id. Editing and reordering happen in the panel.
+Card scans arrive through Home Assistant's `tag_scanned` event; the scan point is the one whose device name matches the device that fired it. `scan` does the same for readers that cannot fire the event, and `keepalive` is what a scan point calls. `learn_card`, `complete`, `select_person` and `reset` cover everything else a routine needs. `add_routine`, `add_task`, `remove_routine`, `remove_task` and `get_routines` cover automations and scripts; the first two return the new id. Editing and reordering happen in the panel.
 
 ## Hardware
 
-Any NFC reader that can call a service with a tag UID will do. The reference setup uses two M5Stack Dial units running ESPHome, one per floor, which show the routine on a round display and send every scan to `family_routines.scan`.
+Any NFC reader that fires `tag_scanned` (or calls `family_routines.scan`) will do. The reference setup uses two M5Stack Dial units running ESPHome, one per floor, which show the routine on a round display and fire `tag_scanned` for every card.
 
 ## Installation
 

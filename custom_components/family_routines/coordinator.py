@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from datetime import datetime
 
+from homeassistant.components.tag import EVENT_TAG_SCANNED
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
@@ -26,7 +29,7 @@ from .const import (
     EVENT_CARD_UNKNOWN,
     EVENT_SCAN,
     GLOBAL_DATA_KEY,
-    SIGNAL_ROUTINES_CHANGED,
+    SCAN_DEDUP_S,
     SCAN_DONE,
     SCAN_FINISHED,
     SCAN_LEARNED,
@@ -34,6 +37,7 @@ from .const import (
     SCAN_REPEAT,
     SCAN_UNKNOWN,
     SCAN_WRONG_PLACE,
+    SIGNAL_ROUTINES_CHANGED,
     SIGNAL_STATE_CHANGED,
     SUBENTRY_TYPE_PERSON,
     SUBENTRY_TYPE_STATION,
@@ -62,6 +66,7 @@ class FamilyRoutinesCoordinator:
         self._reset_timers: list[Callable[[], None]] = []
         self._scan_seq = 0
         self._last_scan: dict[str, str] = {}
+        self._recent_scan: tuple[str, str, float] | None = None
 
     async def async_load(self) -> None:
         await self.routines.async_load()
@@ -177,6 +182,37 @@ class FamilyRoutinesCoordinator:
                 return station
         return None
 
+    @callback
+    def async_listen_tags(self) -> Callable[[], None]:
+        """Take card scans from Home Assistant's tag_scanned event."""
+        return self.hass.bus.async_listen(EVENT_TAG_SCANNED, self._handle_tag)
+
+    @callback
+    def _handle_tag(self, event: Event) -> None:
+        tag_id = event.data.get("tag_id")
+        station = self.station_for_device(event.data.get("device_id"))
+        if not tag_id or station is None:
+            return
+        self.hass.async_create_task(self.async_scan(tag_id, station.id))
+
+    def station_for_device(self, device_id: str | None) -> StationRef | None:
+        """Station whose device_name names this device."""
+        if not device_id:
+            return None
+        device = dr.async_get(self.hass).async_get(device_id)
+        if device is None:
+            return None
+        names = {device.id, device.name, device.name_by_user}
+        for entry_id in device.config_entries:
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if entry is not None:
+                names.add(entry.data.get("device_name"))
+        names.discard(None)
+        for station in self.stations().values():
+            if station.device_name and station.device_name in names:
+                return station
+        return None
+
     def resolve_person(self, reference: str) -> PersonRef | None:
         persons = self.persons()
         if reference in persons:
@@ -287,6 +323,17 @@ class FamilyRoutinesCoordinator:
     async def async_scan(self, uid: str, station_reference: str) -> None:
         station = self.resolve_station(station_reference)
         if station is None:
+            return
+
+        # One read may arrive twice (scan action and tag_scanned event).
+        now = time.monotonic()
+        recent = self._recent_scan
+        self._recent_scan = (uid, station.id, now)
+        if (
+            recent
+            and recent[:2] == (uid, station.id)
+            and now - recent[2] < SCAN_DEDUP_S
+        ):
             return
 
         card = self.cards.get(uid)

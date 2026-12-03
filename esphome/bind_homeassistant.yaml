@@ -154,19 +154,6 @@ script:
       - delay: 120ms
       - script.execute: rt_render
 
-  - id: rt_scan
-    parameters:
-      uid: string
-    then:
-      - homeassistant.action:
-          action: family_routines.scan
-          data:
-            station: ${devicename}
-          data_template:
-            uid: "{{ uid }}"
-          variables:
-            uid: !lambda "return uid;"
-
   - id: rt_keepalive
     then:
       - if:
