@@ -18,7 +18,6 @@ from .coordinator import FamilyRoutinesCoordinator, async_get_coordinator
 from .entities import person_device_info
 from .schedule import window_weekday
 
-
 UNIQUE_ID_MARKER = "_routine_"
 
 

@@ -30,10 +30,10 @@ class StationScanEvent(EventEntity):
     _attr_should_poll = False
     _attr_has_entity_name = True
     _attr_translation_key = "scan"
-    _attr_event_types = [EVENT_TYPE_KNOWN, EVENT_TYPE_UNKNOWN]
 
     def __init__(self, subentry_id: str, name: str) -> None:
         self._subentry_id = subentry_id
+        self._attr_event_types = [EVENT_TYPE_KNOWN, EVENT_TYPE_UNKNOWN]
         self._attr_unique_id = f"{subentry_id}_scan"
         self._attr_device_info = station_device_info(subentry_id, name)
 
